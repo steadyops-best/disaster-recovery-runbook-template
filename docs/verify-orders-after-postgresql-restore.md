@@ -23,6 +23,28 @@ Restore to an isolated database and run an application version compatible with i
 
 Match stable business identifiers, such as an order ID and an external transaction ID. A count of rows alone cannot tell you which orders need attention. Verify the recovery interval separately from the sampled check, and mark it unverified if there is insufficient evidence.
 
+## Try a reconciliation where the counts match
+
+Run this read-only query on a scratch PostgreSQL connection. All rows live inside the query. The two expected orders were committed before the target. Amounts are in cents for one currency. Assume each ID occurs once in each input.
+
+```sql
+WITH expected(id, cents) AS (VALUES ('A', 1250), ('B', 700)),
+     restored(id, cents) AS (VALUES ('A', 1205), ('C', 700))
+SELECT e.id, 'missing' AS problem FROM expected e
+WHERE NOT EXISTS (SELECT 1 FROM restored r WHERE r.id = e.id)
+UNION ALL
+SELECT r.id, 'unexpected' FROM restored r
+WHERE NOT EXISTS (SELECT 1 FROM expected e WHERE e.id = r.id)
+UNION ALL
+SELECT e.id, 'amount mismatch' FROM expected e
+JOIN restored r ON r.id = e.id WHERE e.cents <> r.cents
+ORDER BY 1
+```
+
+Expect **A — amount mismatch**, **B — missing**, **C — unexpected**. Both inputs contain two rows. Hold reopening and check the recovery timeline and independent ledger before proposing a replay. Blindly inserting B could duplicate a payment.
+
+Replace the restored rows with the expected rows and repeat. Zero differences clears only this sample. Verify uniqueness, payment state, callbacks and the full interval separately. If the restore itself is blocked, [test what the DR score can miss](when-a-passing-dr-score-hides-a-failed-restore.md).
+
 ## Example decision from a drill
 
 All IDs, times, and outcomes below are illustrative. The drill models an outage starting at 10:07 UTC. Its exercise goals are a five-minute recovery point objective (RPO) and 30 minutes to restore checkout (RTO).

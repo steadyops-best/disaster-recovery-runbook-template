@@ -38,11 +38,13 @@ The repository keeps the reusable operational files separate from the longer exp
 
 Before your first exercise, compare the blank drill report with a [worked PostgreSQL recovery drill report](https://steadyops.best/articles/ha-dr-runbooks/#worked-drill-report). Use the example to see how the recovery point, elapsed time, customer transaction, and follow-up work fit together.
 
-## Practical article and filled drill report
+## Practical guides and filled drill report
 
 [Verify orders after a PostgreSQL point-in-time restore](docs/verify-orders-after-postgresql-restore.md) shows how to reconcile recovered orders with payment records before reopening checkout.
 
 The [filled checkout drill report](examples/checkout-pitr-drill-report.md) gives a synthetic reconciliation ledger, an explicit reopen decision, and example RPO and RTO calculations. Get the archive and SHA-256 checksum from [GitHub Releases](https://github.com/steadyops-best/disaster-recovery-runbook-template/releases).
+
+[Can you recover checkout with an 18/20 DR score?](docs/when-a-passing-dr-score-hides-a-failed-restore.md) Run the scorer locally and identify the missing restore evidence.
 
 ## Repository contents
 
